@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id                         Int                         @id @default(autoincrement())
+  username                   String                      @unique
+  fullname                   String?
+  updatedAt                  DateTime                    @updatedAt
+  email                      String                      @unique
+  password                   String
+  phoneNo                    String?
+  createdAt                  DateTime                    @default(now())
+  profileUrl                 String?
+  posts                      Post[]
+  commentedPosts             PostComment[]
+  likedPosts                 PostLike[]
+  savedPosts                 PostSave[]
+  storys                     Story[]
+  likedStories               StoryLike[]
+  followers                  UserFollowers[]             @relation("UserFollowerRelation")
+  selfFollowers              UserFollowers[]             @relation("UserFollowersRelationSelf")
+  following                  UserFollowing[]             @relation("UserFollowingRelation")
+  selfFollowing              UserFollowing[]             @relation("UserFollowingSelfRelation")
+  userForgotPasswordSessions UserForgotPasswordSession[]
+}
+
+model UserForgotPasswordSession {
+  id        Int       @id @default(autoincrement())
+  token     String
+  userId    Int
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+  usedAt    DateTime?
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "UserForgotPasswordSession_userId_fkey")
+}
+
+model UserFollowing {
+  recipientId Int
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+  selfId      Int
+  recipient   User      @relation("UserFollowingRelation", fields: [recipientId], references: [id])
+  self        User      @relation("UserFollowingSelfRelation", fields: [selfId], references: [id])
+
+  @@id([selfId, recipientId])
+  @@index([recipientId], map: "UserFollowing_recipientId_fkey")
+}
+
+model UserFollowers {
+  selfId     Int
+  followerId Int
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+  follower   User      @relation("UserFollowerRelation", fields: [followerId], references: [id])
+  self       User      @relation("UserFollowersRelationSelf", fields: [selfId], references: [id])
+
+  @@id([selfId, followerId])
+  @@index([followerId], map: "UserFollowers_followerId_fkey")
+}
+
+model Post {
+  id           Int           @id @default(autoincrement())
+  caption      String        @default("") @db.VarChar(100)
+  userId       Int
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+  status       PostStatus    @default(DRAFT)
+  user         User          @relation(fields: [userId], references: [id])
+  comments     PostComment[]
+  postContents PostContent[]
+  likes        PostLike[]
+  saves        PostSave[]
+
+  @@index([userId], map: "Post_userId_fkey")
+}
+
+model PostLike {
+  postId    Int
+  userId    Int
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@id([postId, userId])
+  @@index([userId], map: "PostLike_userId_fkey")
+}
+
+model PostComment {
+  id        Int       @id @default(autoincrement())
+  postId    Int
+  userId    Int
+  content   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  post      Post      @relation(fields: [postId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@index([postId], map: "PostComment_postId_fkey")
+  @@index([userId], map: "PostComment_userId_fkey")
+}
+
+model PostSave {
+  postId Int
+  userId Int
+  post   Post @relation(fields: [postId], references: [id])
+  user   User @relation(fields: [userId], references: [id])
+
+  @@id([postId, userId])
+  @@index([userId], map: "PostSave_userId_fkey")
+}
+
+model PostContent {
+  id         Int    @id @default(autoincrement())
+  postId     Int
+  sequenceId Int
+  url        String
+  post       Post   @relation(fields: [postId], references: [id])
+
+  @@index([postId], map: "PostContent_postId_fkey")
+}
+
+model Story {
+  id        Int         @id @default(autoincrement())
+  url       String
+  userId    Int
+  createdAt DateTime    @default(now())
+  deletedAt DateTime?
+  expiresAt DateTime?
+  user      User        @relation(fields: [userId], references: [id])
+  likes     StoryLike[]
+
+  @@index([userId], map: "Story_userId_fkey")
+}
+
+model StoryLike {
+  storyId Int
+  userId  Int
+  story   Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user    User  @relation(fields: [userId], references: [id])
+
+  @@id([storyId, userId])
+  @@index([userId], map: "StoryLike_userId_fkey")
+}
+
+enum PostStatus {
+  PUBLISHED
+  DRAFT
+}
